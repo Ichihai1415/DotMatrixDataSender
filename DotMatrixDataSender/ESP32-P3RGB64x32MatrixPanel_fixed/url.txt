@@ -1,0 +1,3 @@
+https://github.com/NeoCat/ESP32-P3RGB64x32MatrixPanel/tree/128x32
+
+https://github.com/feytrace/ESP32-P3RGB64x32MatrixPanel/tree/master
