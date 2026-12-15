@@ -101,10 +101,23 @@ namespace DotMatrixDataSender
         private void B_LoadImg_Click(object sender, EventArgs e)
         {
             var imagePath = TB_img.Text;
-            PB.BackgroundImage = Image.FromFile(imagePath);
+
+            // 既存の画像を解放
+            var oldImage = PB.BackgroundImage;
+            PB.BackgroundImage = null;
+            oldImage?.Dispose();
+
+            // Image.FromFileのファイルロックを回避するため、Bitmapにコピーする
+            using (var loadedImage = Image.FromFile(imagePath))
+            {
+                PB.BackgroundImage = new Bitmap(loadedImage);
+            }
+
             byte[] frame = CreateFrame(imagePath);
+
             var binPath = Path.ChangeExtension(imagePath, ".bin");
             TB_data.Text = binPath;
+
             File.WriteAllBytes(binPath, frame);
         }
 
