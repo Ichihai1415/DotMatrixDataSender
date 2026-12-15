@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using System.IO.Ports;
+using System.Text.Json.Nodes;
 
 namespace DotMatrixDataSender
 {
@@ -10,7 +11,7 @@ namespace DotMatrixDataSender
             InitializeComponent();
         }
 
-        const string PORT = "COM7";
+        const string PORT = "COM3";
 
         const int PANEL_WIDTH = 128;
         const int PANEL_HEIGHT = 32;
@@ -141,6 +142,91 @@ namespace DotMatrixDataSender
             {
                 TB_data.Text = files[0];
             }
+        }
+
+
+        private static bool IsHalfWidth(char c)
+        {
+            // ASCII文字または半角カタカナ
+            return c <= 0x007F ||
+                   (c >= 0xFF61 && c <= 0xFF9F);
+        }
+
+        private void B_Draw_Click(object sender, EventArgs e)
+        {
+            const int fullWidth = 16;
+            const int halfWidth = 8;
+            const int cellHeight = 16;
+
+            var img = new Bitmap(PANEL_WIDTH, PANEL_HEIGHT);
+
+            var colorVs = TB_textC.Text.Split(',');
+            var color = Color.FromArgb(
+                int.Parse(colorVs[0]),
+                int.Parse(colorVs[1]),
+                int.Parse(colorVs[2]));
+
+            using (var g = Graphics.FromImage(img))
+            using (var font = new Font(
+                "MS Gothic",
+                cellHeight,
+                FontStyle.Regular,
+                GraphicsUnit.Pixel))
+            using (var brush = new SolidBrush(color))
+            using (var format = new StringFormat(StringFormat.GenericTypographic))
+            {
+                g.Clear(Color.Black);
+
+                string text = TB_text.Text.Replace("\\n", "\n");
+
+                int x = 0;
+                int y = 0;
+
+                foreach (char c in text)
+                {
+                    if (c == '\n')
+                    {
+                        x = 0;
+                        y += cellHeight;
+                        continue;
+                    }
+
+                    int charWidth = IsHalfWidth(c)
+                        ? halfWidth
+                        : fullWidth;
+
+                    // 次の文字が収まらない場合は改行
+                    if (x + charWidth > PANEL_WIDTH)
+                    {
+                        x = 0;
+                        y += cellHeight;
+                    }
+
+                    if (y + cellHeight > PANEL_HEIGHT)
+                    {
+                        break;
+                    }
+
+                    g.DrawString(
+                        c.ToString(),
+                        font,
+                        brush,
+                        new RectangleF(x, y, charWidth, cellHeight),
+                        format);
+
+                    x += charWidth;
+                }
+            }
+
+            Directory.CreateDirectory("imageGenerator");
+
+            var imgPath =
+                "imageGenerator\\" + DateTime.Now.ToString("yyyyMMddHHmmss-") + TB_text.Text.Replace("\\n", "_") + ".png";
+
+            img.Save(imgPath, ImageFormat.Png);
+
+            TB_img.Text = imgPath;
+            B_LoadImg_Click(null, null);
         }
     }
 }
