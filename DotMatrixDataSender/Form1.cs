@@ -9,6 +9,7 @@ namespace DotMatrixDataSender
         public Form1()
         {
             InitializeComponent();
+            new Form2().Show();
         }
 
         const string PORT = "COM3";
@@ -87,7 +88,12 @@ namespace DotMatrixDataSender
         private void B_Send_Click(object sender, EventArgs e)
         {
             var frame = File.ReadAllBytes(TB_data.Text);
-            using SerialPort serial = new SerialPort(PORT, 921600);
+            Send(frame);
+        }
+
+        internal static void Send(byte[] frame)
+        {
+            using var serial = new SerialPort(PORT, 921600);
             serial.Open();
             serial.Write(frame, 0, frame.Length);
         }
@@ -116,7 +122,7 @@ namespace DotMatrixDataSender
 
         private void TB_img_DragDrop(object sender, DragEventArgs e)
         {
-            string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
             if (files.Length > 0)
             {
                 TB_img.Text = files[0];
